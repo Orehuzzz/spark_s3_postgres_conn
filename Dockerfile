@@ -17,7 +17,7 @@ RUN apt-get update && \
 ## Download spark and hadoop dependencies and install
 
 # ENV variables
-ENV SPARK_VERSION=3.5.5
+ENV SPARK_VERSION=3.5.7
 
 ENV SPARK_HOME=${SPARK_HOME:-"/opt/spark"}
 ENV HADOOP_HOME=${HADOOP_HOME:-"/opt/hadoop"}
@@ -68,29 +68,16 @@ RUN curl https://repo1.maven.org/maven2/org/apache/iceberg/iceberg-spark-runtime
 RUN curl https://repo1.maven.org/maven2/io/delta/delta-core_2.12/2.4.0/delta-core_2.12-2.4.0.jar -Lo /opt/spark/jars/delta-core_2.12-2.4.0.jar
 RUN curl https://repo1.maven.org/maven2/io/delta/delta-spark_2.12/3.2.0/delta-spark_2.12-3.2.0.jar -Lo /opt/spark/jars/delta-spark_2.12-3.2.0.jar
 RUN curl https://repo1.maven.org/maven2/io/delta/delta-storage/3.2.0/delta-storage-3.2.0.jar -Lo /opt/spark/jars/delta-storage-3.2.0.jar
+RUN curl https://repo1.maven.org/maven2/org/apache/hadoop/hadoop-aws/3.3.4/hadoop-aws-3.3.4.jar
+RUN curl https://repo1.maven.org/maven2/com/amazonaws/aws-java-sdk-bundle/1.12.262/aws-java-sdk-bundle-1.12.262.jar
 
 # Download hudi jars
 RUN curl https://repo1.maven.org/maven2/org/apache/hudi/hudi-spark3-bundle_2.12/0.15.0/hudi-spark3-bundle_2.12-0.15.0.jar -Lo /opt/spark/jars/hudi-spark3-bundle_2.12-0.15.0.jar
 
-COPY entrypoint.sh .
-RUN chmod u+x /opt/spark/entrypoint.sh
+COPY entrypoint.sh /opt/spark/entrypoint.sh
+RUN chmod +x /opt/spark/entrypoint.sh
 
-
-# Optionally install Jupyter
-# FROM pyspark-runner AS pyspark-jupyter
-
-# RUN pip3 install notebook
-
-# ENV JUPYTER_PORT=8889
-
-# ENV PYSPARK_DRIVER_PYTHON=jupyter
-# ENV PYSPARK_DRIVER_PYTHON_OPTS="notebook --no-browser --allow-root --ip=0.0.0.0 --port=${JUPYTER_PORT}"
-# # --ip=0.0.0.0 - listen all interfaces
-# # --port=${JUPYTER_PORT} - listen ip on port 8889
-# # --allow-root - to run Jupyter in this container by root user. It is adviced to change the user to non-root.
-
-
-ENTRYPOINT ["./entrypoint.sh"]
+ENTRYPOINT ["/opt/spark/entrypoint.sh"]
 CMD [ "bash" ]
 
 # Now go to interactive shell mode
@@ -101,3 +88,13 @@ CMD [ "bash" ]
 # If Jupyter is installed, you will see an URL: `http://127.0.0.1:8889/?token=...`
 # This will open Jupyter web UI in your host machine browser.
 # Then go to /warehouse/ and test the installation.
+
+FROM pyspark-runner AS jupyterlab
+
+# Устанавливаем JupyterLab и полезные расширения
+RUN pip install jupyterlab==4.2.5 ipywidgets pyspark findspark boto3
+
+WORKDIR /opt/spark
+EXPOSE 8888
+
+CMD ["jupyter", "lab", "--ip=0.0.0.0", "--allow-root", "--no-browser", "--ServerApp.token=", "--ServerApp.password="]

@@ -4,3 +4,4 @@
 **/warehouse/*
 !**/warehouse/jupyter_installation_test.ipynb
 **/spark-logs
+params.py

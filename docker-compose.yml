@@ -14,6 +14,7 @@ services:
       - ./data:/opt/spark/data
       - ./spark-logs:/opt/spark/spark-events
       - ./warehouse:/opt/spark/warehouse
+      - ./spark-events:/opt/spark/spark-events
     env_file:
       - .env.spark
     ports:
@@ -51,6 +52,26 @@ services:
       - ./data:/opt/spark/data
       - ./spark-logs:/opt/spark/spark-events
       - ./warehouse:/opt/spark/warehouse
+  
+  jupyterlab:
+    image: spark-image 
+    container_name: jupyterlab
+    depends_on:
+      - spark-master
+      - spark-worker
+    environment:
+      - PYSPARK_PYTHON=python3
+      - SPARK_MASTER=spark://spark-master:7077
+    volumes:
+      - ./scripts:/opt/spark/scripts
+      - ./data:/opt/spark/data
+      - ./warehouse:/opt/spark/warehouse
+      - ./notebooks:/opt/spark/notebooks
+    ports:
+      - "8888:8888"
+    command: >
+      jupyter lab --ip=0.0.0.0 --allow-root --no-browser
+      --ServerApp.token= --ServerApp.password=
 
 volumes:
   spark-logs:
